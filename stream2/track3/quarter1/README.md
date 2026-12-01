@@ -2,7 +2,8 @@
 
 This workflow is separate from the **Quarter 2 pilot test** in the sibling `pilot/`
 folder. It leaves the pilot's code, notebooks, questions, and saved batches intact.
-It uses Python 3.10+ and the standard library only; no installation is necessary.
+Collection and merging use Python 3.10+ and the standard library only; no installation
+is necessary. The optional exploratory notebook (section 6) needs `requirements_eda.txt`.
 
 The shared `questions.csv` contains the proposal's 40 exact prompts:
 2 clinics × 5 topics × 2 question framings × 2 questions. RPSD is expanded as
@@ -246,6 +247,35 @@ No sentiment cutoffs, composite score, recommendation rank, or clinical accuracy
 judgment is invented here. Review responses with no relevant clinic information
 before deciding whether they are eligible for scoring.
 
+## 6. Explore the combined responses
+
+`notebooks/quarter1_eda.ipynb` summarizes the combined exports without calling
+any API. It does not use sentiment scores; sentiment scoring is handled in Stream 2
+Track 2 (`stream2/track2/`).
+
+```bash
+python3 -m pip install -r track3/quarter1/requirements_eda.txt
+```
+
+Place the 10 CSVs in `data/track3/quarter1/combined/exports/` (the default output of
+`combine_batches.py`), or set `DATA_SOURCE` in the first code cell. Set `DEMO = True`
+to run on made-up data. The notebook covers:
+
+1. Provider differences: length, citations, and web searches
+2. Neutral vs. negative framing: complaint- and praise-type keyword rates
+3. Themes by clinic and topic, including mentions of the other study clinic
+4. Cited domains and whether each clinic's own website is cited
+5. How often responses say information is limited
+6. Consistency across trials and between collectors
+
+Keyword rates are a transparent proxy for tone, not sentiment scores. Themes are
+broad keyword matches; read passages before reporting a theme. Gemini returns Google
+redirect links, so its cited sources are not visible in the CSVs. Clinic websites are
+listed in `eda.CLINIC_DOMAINS`.
+
+Aggregate tables and figures are written to `data/track3/quarter1/eda/` (gitignored)
+and contain no response text. Clear all notebook outputs before committing.
+
 ## Offline verification
 
 From `stream2/`:
@@ -258,6 +288,7 @@ Tests use temporary directories, synthetic responses, and mocked adapters. They
 cover the complete 720-row handoff, exact response preservation, 10 exports,
 resume/deduplication, missing responses, settings changes, conflicts, damaged logs,
 and provider parsing. They require no keys, Google access, or paid calls.
+EDA tests run when pandas is installed and are skipped otherwise.
 
 API request references: [OpenAI web search](https://developers.openai.com/api/docs/guides/tools-web-search),
 [Claude web search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool),

@@ -16,6 +16,8 @@ track3/
     collect.py
     combine_batches.py
     questions.csv
+    eda.py
+    notebooks/
     tests/
   pilot/
     run.py
