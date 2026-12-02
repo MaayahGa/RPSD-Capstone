@@ -1,0 +1,9 @@
+notebook==7.2.2
+ipykernel==6.29.5
+matplotlib==3.9.2
+numpy==2.1.1
+pandas==3.1.1
+openpyxl==3.1.5
+huggingface_hub==2.3.0
+tokenizers==0.23.3
+onnxruntime==1.20.1
