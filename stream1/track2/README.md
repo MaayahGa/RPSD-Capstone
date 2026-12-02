@@ -3,7 +3,30 @@
 DSC 180A capstone project with Reproductive Partners Fertility Center – San Diego (RPSD).
 Track 2 uses data collected from Tracks 1 to perform sentiment analysis and provide overall sentiment scores as well and model confidence scores.
 
-## What's here
+## Analysis notebook
+
+[`analysis.ipynb`](analysis.ipynb) runs the Stream 1 review analysis. It scores sentiment probabilities and confidence with the pinned CardiffNLP RoBERTa ONNX model, compares platforms, optionally evaluates the hand-labeled sample, and assigns rubric-based severity and subtopic tags. The existing CLI below also runs independently.
+
+From `stream1/track2/`, start Jupyter with Python 3.12:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-notebook.txt
+python -m notebook analysis.ipynb
+```
+
+The notebook reads and writes private files in the gitignored `data/` directory by default. You can set `RPSD_TRACK2_DATA_DIR` before launching Jupyter to use a private directory outside the checkout. Keep the following inputs private and obtain them from the Stream 1 team:
+
+| Filename | Needed for |
+| --- | --- |
+| `reputation_items_all_sources.csv` | Required. Original Stream 1 export with `id`, `source`, `rating`, and `text` columns. |
+| `capstone_review_labels.xlsx` | Optional. Hand-labeled sentiment evaluation. The `Reviews` sheet uses `Source`, `Review ID`, `Review text`, and `Hand label`. |
+| `severity_context_overrides.json` | Optional. Private context-reviewed severity adjustments. Include it to reproduce the adjusted severity results. With this file absent, the notebook uses the text rules alone. |
+
+The first run downloads the public model files. Review text is processed locally. Both generated CSVs retain the original review text, so keep them in the private data directory. Keep the hand labels, overrides, row-level dashboard export, and notebook outputs generated from private inputs out of Git.
+
+## Command-line sentiment scoring
 ``sentiment.py`` reads a CSV, scores one text column with a pretrained RoBERTa sentiment model, and writes a new CSV with the sentiment columns added.
 
 Default model: cardiffnlp/twitter-roberta-base-sentiment-latest (negative / neutral / positive)
@@ -11,7 +34,7 @@ Input: any CSV with a column of text
 Output: the original CSV plus five sentiment columns
 
 ## Setup
-Run terminal commands from **`stream2/track2/`**
+Run terminal commands from **`stream1/track2/`**
 
 ```bash
 python -m venv .venv
