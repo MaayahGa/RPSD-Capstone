@@ -1,112 +1,133 @@
-# RPSD Capstone – Track 1: Reputation Data Collection
+# Track 2: AI response sentiment
 
-DSC 180A capstone project with Reproductive Partners Fertility Center – San Diego (RPSD).
-Track 2 uses data collected from Tracks 1 and 3 to perform sentiment analysis and provide overall sentiment scores as well and model confidence scores.
-
-## What's here
-``sentiment.py`` reads a CSV, scores one text column with a pretrained RoBERTa sentiment model, and writes a new CSV with the sentiment columns added.
-
-Default model: cardiffnlp/twitter-roberta-base-sentiment-latest (negative / neutral / positive)
-Input: any CSV with a column of text
-Output: the original CSV plus five sentiment columns
-
-## Setup
-Run terminal commands from **`stream2/track2/`**
-
-```bash
-python -m venv .venv
-source .venv/bin/activate        # macOS/Linux
-.venv\Scripts\activate           # Windows
-pip install -r requirements.txt
-```
+This folder scores the AI responses collected by Track 3 and explores the Quarter 1
+results. The study covers two clinics, five topics, and neutral and negative question
+sets. Question framing is separate from the sentiment assigned to an answer.
 
 ## Data
 
-The script defaults to using `data/reputation_items_all_sources.csv`, which is a file obtained from Track 1 and is not included in this repo for confidentiality reasons. The CSV file requires one column containing review text to score.
+The ten published files are in [`../stream2_data/ALL_GROUPS_SCORED/`](../stream2_data/ALL_GROUPS_SCORED/).
+These AI-generated responses have been approved for public sharing and come with
+the repository. No API keys or private data access are needed to read them.
 
-## Files
+There are **720 responses**, with **72 in each clinic/topic file**. Each file has
+36 neutral-question responses and 36 negative-question responses. Clinics are
+RPSD and San Diego Fertility Center; topics are general, billing, scheduling,
+safety, and communication. Each row retains its question, collector identifier,
+platform, trial, full response, sources, and sentiment results.
 
-| File | Purpose |
-|---|---|
-| `sentiment.py` | Sentiment scoring script |
-| `requirements.txt` | Pinned library versions |
-| `README.md` | This file |
+## Setup
 
-Rows where the text column is empty or missing are kept in the output but get blank (NaN) sentiment values.
-
-## Usage
-
-Basic run:
+Use Python **3.12**. Start from a fresh clone:
 
 ```bash
-python sentiment.py --input data/reputation_items_all_sources.csv --text-col text --output data/reputation_items_scored.csv
+git clone https://github.com/MaayahGa/RPSD-Capstone.git
+cd RPSD-Capstone/stream2/track2
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pip install jupyterlab
 ```
 
-> **Check your text column.** `--text-col` defaults to `text`. If your review text lives in a different column, pass its name. If the chosen column has no text, the script stops and lists every column with its non-null count so you can pick the right one.
+On Windows, use `python` instead of `python3` and activate with
+`.venv\Scripts\Activate.ps1` in PowerShell. The shell loop below is for macOS/Linux.
+If you already cloned the repository, start at `stream2/track2/` without cloning again.
 
-Print EDA (shape, describe, missing values, dtypes, value counts):
+`requirements.txt` pins pandas, NumPy, Transformers, and PyTorch. JupyterLab is
+used to open and execute the notebook. Keep this environment separate from the
+optional Track 3 EDA environment, which has its own requirements.
+
+## Explore the saved results
+
+From `stream2/track2/` with the environment activated:
 
 ```bash
-python sentiment.py --text-col title --eda
+python -m jupyterlab explore_scores.ipynb
 ```
 
-Use a GPU:
+Select this environment as the notebook kernel, then restart the kernel and run
+all cells from the top. Start the notebook from this folder: its paths are relative
+to `stream2/track2/`. It reads the ten published scored files, so no collection or
+rescoring is needed. The tokenizer used in the last cell downloads from Hugging
+Face on first use and needs internet access unless already cached.
+
+The notebook shows topic averages for each clinic, sentiment-label proportions,
+neutral versus negative question comparisons, provider comparisons, and the share
+of answers longer than the model's token limit. The combined table should contain
+720 rows, with 360 per clinic. Restarting and running all cells recalculates the
+tables rather than relying on the notebook's saved outputs.
+
+For the published files, the overall labels are **471 neutral, 196 negative, and
+53 positive**. These are answer sentiments, not counts of neutral and negative
+questions.
+
+## Score the saved responses again
+
+`sentiment.py` reads one text column and writes the original rows with updated
+sentiment columns. It works with both blank Track 3 placeholders and already-scored
+files. Existing generated score columns are replaced; other columns are retained.
+Rows with blank text keep blank scores. Scores are recalculated, not copied.
+
+Run this from `stream2/track2/` to score all ten published files into a separate
+local folder, leaving the published results unchanged:
 
 ```bash
-python sentiment.py --text-col title --device 0
+mkdir -p ../data/track2/rescored
+for input in ../stream2_data/ALL_GROUPS_SCORED/*_scored.csv; do
+  python sentiment.py --input "$input" --text-col response_text --output "../data/track2/rescored/$(basename "$input")" --batch-size 32 --max-length 512 --device -1
+done
 ```
 
-See all options:
+The first scoring run downloads the model and tokenizer from Hugging Face. It
+does not make paid generation requests. The script loads the model for each file.
+To inspect these new files in the notebook, replace its two input-path patterns
+`../stream2_data/ALL_GROUPS_SCORED/` with `../data/track2/rescored/` in a local copy.
+Keep the original paths when checking the submitted saved results.
+
+To score a newly combined Track 3 export instead:
 
 ```bash
-python sentiment.py --help
+mkdir -p ../data/track2/rescored
+python sentiment.py --input ../data/track3/quarter1/combined/exports/rpsd_billing.csv --text-col response_text --output ../data/track2/rescored/rpsd_billing_scored.csv
 ```
 
-### Options
+The input must exist and its text column must be named explicitly. The command-line
+default is `text`; the Quarter 1 files use **`response_text`**. Create the output
+directory before running the script.
 
-| Flag | Default | Description |
-|---|---|---|
-| `--input` | `data/reputation_items_all_sources.csv` | Path to the input CSV |
-| `--output` | `data/reputation_items_scored.csv` | Path for the scored CSV |
-| `--text-col` | `title` | Column containing the text to score |
-| `--model` | `cardiffnlp/twitter-roberta-base-sentiment-latest` | Hugging Face model name. Must output `negative`, `neutral`, `positive` labels |
-| `--batch-size` | `32` | Texts scored per batch. Lower this if you run out of memory |
-| `--max-length` | `512` | Max tokens per text. Longer texts are truncated |
-| `--device` | `-1` | `-1` for CPU, `0` for the first GPU |
-| `--eda` | off | Print the EDA summary before scoring |
+## Scores and settings
 
-## Output
-
-The script saves all original columns plus:
+The model is `cardiffnlp/twitter-roberta-base-sentiment-latest`.
 
 | Column | Meaning |
-|---|---|
-| `prob_negative` | Model probability the text is negative (0 to 1) |
-| `prob_neutral` | Model probability the text is neutral (0 to 1) |
-| `prob_positive` | Model probability the text is positive (0 to 1) |
-| `sentiment_label` | Class with the highest probability: `negative`, `neutral`, or `positive` |
-| `sentiment_score` | `prob_positive - prob_negative`, a single score from -1 (very negative) to +1 (very positive) |
+| --- | --- |
+| `prob_negative`, `prob_neutral`, `prob_positive` | Model probabilities for the three labels |
+| `sentiment_label` | Label with the highest probability |
+| `sentiment_score` | Positive probability minus negative probability, from -1 to 1 |
+| `sentiment_method` | `RoBERTa` |
+| `sentiment_version` | Requested model name |
 
-The three probabilities sum to 1 for each row.
+Defaults are batch size 32, maximum length 512 tokens, and CPU (`--device -1`).
+`--eda` prints a basic input summary; `python sentiment.py --help` lists all options.
 
-## Reproducing results
+The Q1 method scores the full `response_text` input with truncation: answers longer
+than 512 tokens are scored using the opening portion. It does not split answers
+into passages or check whether every sentence refers to the target clinic. The
+notebook reports truncation so this limitation can be considered alongside results.
+The model was trained on tweets; its labels describe text tone, not clinical
+quality or whether an allegation is true.
 
-Inference with a fixed model is deterministic (there is no training or random sampling), so the same inputs should give the same scores as long as the environment matches. To get matching results:
+The published CSVs preserve the submitted scores. Fresh inference can differ with
+hardware, library versions, or a change to the model hosted under the same name;
+`sentiment_version` does not identify an immutable model revision. Use the saved
+scores to check the submitted analysis and the pinned dependencies when rescoring.
 
-1. **Use the same data file.** Any change to the rows or the text column changes the output.
-2. **Use the same text column** and the same `--max-length` (it controls truncation).
-3. **Use the same model.** Keep the default unless you intentionally change it. The model is downloaded from Hugging Face, so if its authors publish an update, a fresh download could differ slightly.
-4. **Match library versions.** Install from the included `requirements.txt` (`pip install -r requirements.txt`) rather than installing the latest versions. Newer releases of `transformers` or `torch` can change behavior or numeric output.
-5. **Use the same Python version** (3.12) where possible.
-6. **Expect tiny numeric differences across hardware.** CPU and GPU runs, or different `torch` builds, can differ in the far decimal places of the probabilities. Labels should almost always be identical.
+## Tests
 
-## Troubleshooting
+```bash
+python -m unittest discover -s tests -v
+```
 
-- **`No non-empty text found in column '...'`**: the column you chose is empty. Re-run with `--text-col` set to a column from the list the script prints.
-- **`Column '...' not found`**: check the spelling against the column list in the error message.
-- **Out of memory:** lower `--batch-size` (for example `8`) or `--max-length`.
-- **Slow on CPU:** expected for large datasets. Use `--device 0` if you have a CUDA GPU.
-
-## Limitations
-
-The default RoBERTa model was fine-tuned on tweets. It generally works well on short, informal text such as reviews, which is why we use it here. However, sentiment scores for very long, formal, or domain-specific text (e.g clinical language) should be spot-checked against a sample you have labeled by hand.
+The tests use synthetic text and fixed model probabilities, without downloading
+model weights. They check the CSV handoff, existing score columns, blank rows,
+label selection, and score calculation. They do not validate the model's accuracy.
