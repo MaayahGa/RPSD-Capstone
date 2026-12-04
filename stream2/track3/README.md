@@ -28,7 +28,12 @@ track3/
     tests/
 ```
 
-Private Quarter 1 data stays in `stream2/data/track3/quarter1/`. Existing pilot
-data stays at its original `stream2/data/track3/` paths so saved batches remain
-usable. Both are gitignored. Each workflow has its own `.env.example` template;
-keep credentials in its local `.env` or environment variables.
+The approved public Q1 responses and scores are included in
+[`../stream2_data/ALL_GROUPS_SCORED/`](../stream2_data/ALL_GROUPS_SCORED/).
+Follow the [sentiment guide](../track2/README.md) to analyze those 720 saved
+responses without collecting new answers or supplying API keys.
+
+Generated Quarter 1 batches stay in `stream2/data/track3/quarter1/`. Existing
+pilot data stays at its original `stream2/data/track3/` paths so saved batches
+remain usable. These local folders are gitignored. Each workflow has its own
+`.env.example` template; keep credentials in its local `.env` or environment variables.

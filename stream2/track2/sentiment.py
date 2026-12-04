@@ -107,7 +107,8 @@ def main():
     )
     scores.index = df.index[mask]
 
-    df = df.join(scores)
+    # Replace existing score columns, including the blank Track 3 placeholders.
+    df = df.drop(columns=df.columns.intersection(scores.columns)).join(scores)
     df.to_csv(args.output, index=False)
     print(f"Saved to {args.output}")
     print(df["sentiment_label"].value_counts(dropna=False))

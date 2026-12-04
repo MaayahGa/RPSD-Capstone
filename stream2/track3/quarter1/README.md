@@ -11,6 +11,20 @@ The shared `questions.csv` contains the proposal's 40 exact prompts:
 Center”. Topics are general, billing, scheduling, safety, and communication.
 Question framing (`neutral` or `negative`) is not response sentiment.
 
+## Use the saved Q1 results
+
+The ten scored clinic/topic CSVs are included in
+[`../../stream2_data/ALL_GROUPS_SCORED/`](../../stream2_data/ALL_GROUPS_SCORED/).
+These AI responses have approval for public sharing. There are 720 rows in total,
+72 per file, with 36 neutral-question and 36 negative-question responses per file.
+No API keys or private spreadsheet access are needed to analyze the saved files.
+
+Follow the [sentiment guide](../../track2/README.md) for the environment setup,
+commands to score the responses again, and the notebook that calculates the Q1
+sentiment summaries. The [Stream 2 guide](../../README.md) links the collection,
+analysis, and prototype. The sections below explain how to collect and combine
+a new batch; fresh AI answers may differ from the published results.
+
 ## 1. Agree on the model configuration
 
 Run all commands below from **`RPSD-Capstone/stream2/`** on local `main`.
@@ -131,7 +145,7 @@ restored, fill the missing slots with `--providers OpenAI`, or omit the provider
 filter to collect all remaining slots. The merger continues to count uncollected
 providers as missing; partial handoffs must be labeled incomplete.
 
-## 4. Share the complete batch folders privately
+## 4. Keep the complete batch folders
 
 Default location on local `main`:
 
@@ -147,10 +161,12 @@ stream2/data/track3/quarter1/batches/
     responses.csv
 ```
 
-Each collector shares the complete batch folder with the person doing the merge.
-Place the collected batch folders under the same `batches/` directory. No API keys or `.env`
-files need to be shared. All real outputs live under gitignored `data/`.
-`--data-dir PATH` can select a different private data location for collection.
+Place the collected batch folders under the same `batches/` directory before
+merging. Keep the manifest and original captures together, even when sharing
+just the CSVs for analysis. No API keys or `.env` files need to be shared.
+New outputs live under gitignored `data/`; the approved published Q1 dataset is
+stored separately in `stream2/stream2_data/ALL_GROUPS_SCORED/`.
+`--data-dir PATH` can select a different local data location for collection.
 
 The merger requires the manifest and attempt log alongside the CSV so it can
 check the collection design and rebuild trustworthy rows. It does not treat an
@@ -240,6 +256,11 @@ The following columns are intentionally blank for the sentiment analysis team:
 ```text
 sentiment_score, sentiment_label, sentiment_method, sentiment_version
 ```
+
+The [sentiment script](../../track2/sentiment.py) fills these columns when scoring
+`response_text`. It also replaces existing generated scores when a file is scored
+again. Save the result to a separate output file; the
+[sentiment guide](../../track2/README.md) gives the commands.
 
 Full original text, including line breaks, Unicode, quotes, and leading characters,
 is preserved in UTF-8 CSV. Import text columns as text when using spreadsheet apps.
