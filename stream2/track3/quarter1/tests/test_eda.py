@@ -61,6 +61,27 @@ class EdaTests(unittest.TestCase):
             self.write(tmp, 'a.csv', [self.row(), self.row(record_id='x', status='failed')])
             self.assertEqual(len(eda.load_responses(tmp)), 1)
 
+    def test_repeated_conflicting_versions_are_rejected(self):
+        for changed in [self.row(response_text='Different text.'), self.row(search_count='9')]:
+            with self.subTest(changed=changed), tempfile.TemporaryDirectory() as tmp:
+                self.write(tmp, 'a.csv', [self.row(), self.row()])
+                self.write(tmp, 'b.csv', [changed, changed])
+                with self.assertRaisesRegex(ValueError, 'Conflicting rows share a record_id'):
+                    eda.load_responses(tmp)
+
+    def test_top_domains_without_usable_links_preserves_columns(self):
+        for links in [[], ['https://vertexaisearch.cloud.google.com/x']]:
+            for by in ['provider', 'clinic_id']:
+                with self.subTest(links=links, by=by):
+                    df = eda.add_features(pd.DataFrame([self.row(citation_urls=json.dumps(links))]))
+                    domains = eda.top_domains(df, by=by)
+                    self.assertTrue(domains.empty)
+                    self.assertEqual(domains.columns.tolist(),
+                                     [by, 'domain', 'responses_citing', 'share_%'])
+                    # The notebook applies this filter even when no domains remain.
+                    filtered = domains.loc[domains[by].astype(str) != 'Gemini']
+                    self.assertTrue(filtered.empty)
+
     def test_features(self):
         df = eda.add_features(pd.DataFrame([
             self.row(),

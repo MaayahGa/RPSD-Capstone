@@ -64,8 +64,8 @@ def load_responses(source):
     df = pd.concat(frames, ignore_index=True)
     duplicated = df.record_id.duplicated(keep=False)
     if duplicated.any():
-        same = df.loc[duplicated].drop(columns='source_file').duplicated(keep=False).all()
-        if not same:
+        distinct = df.loc[duplicated].drop(columns='source_file').drop_duplicates()
+        if distinct.record_id.duplicated().any():
             raise ValueError('Conflicting rows share a record_id.')
         df = df.drop_duplicates('record_id').reset_index(drop=True)
     df = df.loc[df.status.eq('success')].copy()
@@ -125,7 +125,7 @@ def top_domains(df, by='provider', n=10):
         for name, count in counts.head(n).items():
             rows.append({by: key, 'domain': name, 'responses_citing': count,
                          'share_%': round(100 * count / len(group), 1)})
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows, columns=[by, 'domain', 'responses_citing', 'share_%'])
 
 
 def own_site_rates(df):
