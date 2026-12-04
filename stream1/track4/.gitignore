@@ -1,0 +1,13 @@
+# Local environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+.env
+.env.*
+.streamlit/secrets.toml
+
+# Private patient review inputs must never be committed.
+data/
+*.db
